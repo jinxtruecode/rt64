@@ -1526,7 +1526,12 @@ namespace RT64 {
                 }
             }
 
-            if (hasInsetAimPerspective && !hasWidePerspective) {
+            // Always clear the side bands when the target is wider than the
+            // original frame: widened scenes paint over them below, inset/4:3
+            // scenes leave clean black bands. Gating this on the Snap-style
+            // scene classification made Stadium's menus flicker white/black
+            // across buffered targets when classification flipped per frame.
+            if (true) {
                 const uint32_t originalWidth = uint32_t(std::lround(float(p.fbWidth) * p.resolutionScale.y));
                 if ((originalWidth > 0) && (colorTarget->width > (originalWidth + 1))) {
                     targetDrawCall.clearWideSideBands = true;
