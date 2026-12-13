@@ -1616,7 +1616,10 @@ namespace RT64 {
                     fixedRect = fixRect(call.callDesc.rect, fbPair.scissorRect, p.fixRectLR);
 
                     // A rect that spans the whole width of the scissor.
-                    if ((fixedRect.ulx <= fbPair.scissorRect.ulx) && (fixedRect.lrx >= fbPair.scissorRect.lrx)) {
+                    // Only perspective scenes widen their clear to the wide
+                    // viewport; ortho/menu clears stay pillarboxed so the
+                    // black side bands remain stable (no white flicker).
+                    if (perspProj && (fixedRect.ulx <= fbPair.scissorRect.ulx) && (fixedRect.lrx >= fbPair.scissorRect.lrx)) {
                         invRatioScale = 1.0f;
                     }
                     // A regular rectangle that should correct its misalignment.
@@ -1736,8 +1739,11 @@ namespace RT64 {
                                 useWideViewport = (viewportOrigin == G_EX_ORIGIN_NONE) && (call.callDesc.scissorRect.ulx <= fbPair.scissorRect.ulx) && (call.callDesc.scissorRect.lrx <= fbPair.scissorRect.lrx);
                             }
                             else {
-                                // Always use the wide viewport with orthographic projections.
-                                useWideViewport = (viewportOrigin == G_EX_ORIGIN_NONE);
+                                // Orthographic (HUD/menu) content stays in the
+                                // original 4:3 pillarbox: Stadium does not use
+                                // extended-GBI origins, so widening these rects
+                                // displaces menu elements off-center.
+                                useWideViewport = false;
                             }
 
                             if (useWideViewport) {
@@ -1761,10 +1767,11 @@ namespace RT64 {
                                 tileCopiesUsed = drawData.callTiles[call.callDesc.tileIndex + t].tileCopyUsed;
                             }
 
-                            // The call's scissor spans the whole width of the framebuffer pair scissor. The rect must not be using extended origins.
-                            const bool regularOrigins = (call.callDesc.rectLeftOrigin == G_EX_ORIGIN_NONE) && (call.callDesc.rectRightOrigin == G_EX_ORIGIN_NONE);
-                            const bool coversScissorWidth = regularOrigins && (fixedRect.ulx <= fbPair.scissorRect.ulx) && (fixedRect.lrx >= fbPair.scissorRect.lrx);
-                            if (tileCopiesUsed || coversScissorWidth) {
+                            // Only tile copies use the wide conversion; regular
+                            // rects (menu backgrounds/HUD) keep the default
+                            // invRatioScale so they stay undistorted 4:3 even
+                            // when they cover the full scissor width.
+                            if (tileCopiesUsed) {
                                 invRatioScale = 1.0f;
                             }
                             else {
