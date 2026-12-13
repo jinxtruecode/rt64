@@ -8,11 +8,23 @@
 #include "hle/rt64_workload_queue.h"
 
 namespace RT64 {
-    inline void adjustProjectionMatrix(interop::float4x4 &matrix, const float aspectRatioScale) {
-        matrix[0][0] *= aspectRatioScale;
-        matrix[1][0] *= aspectRatioScale;
-        matrix[2][0] *= aspectRatioScale;
-        matrix[3][0] *= aspectRatioScale;
+    inline void adjustProjectionMatrix(interop::float4x4 &matrix, const float aspectRatioScale, const bool capHorizontalFov = false) {
+        float scale = aspectRatioScale;
+        if (capHorizontalFov && matrix[0][0] > 0.0f) {
+            // Perspective only: tan(HFOV/2) == 1/matrix[0][0]. Cap HFOV at
+            // 104 degrees (just inside the stock 104.86-degree simulation
+            // frustum; cf. goldenballoon display_config) by narrowing the
+            // widened lens instead of letting it exceed the cap.
+            const float scaledM00 = matrix[0][0] * scale;
+            const float minM00 = 0.7812856265067173f; // 1/tan(52 degrees)
+            if (scaledM00 < minM00) {
+                scale = minM00 / matrix[0][0];
+            }
+        }
+        matrix[0][0] *= scale;
+        matrix[1][0] *= scale;
+        matrix[2][0] *= scale;
+        matrix[3][0] *= scale;
     }
     
     // ProjectionProcessor
@@ -97,7 +109,7 @@ namespace RT64 {
                 projMatrix = workload.debuggerCamera.projMatrix;
             }
 
-            adjustProjectionMatrix(projMatrix, projRatioScale);
+            adjustProjectionMatrix(projMatrix, projRatioScale, useScissorDetection);
 
             const interop::float4x4 *prevProjMatrix = nullptr;
             const interop::float4x4 *prevViewMatrix = nullptr;
@@ -119,7 +131,7 @@ namespace RT64 {
                 const interop::float4x4 curViewTransform = viewMatrix;
                 const interop::float4x4 curProjTransform = projMatrix;
                 interop::float4x4 adjustedPrevProj = *prevProjMatrix;
-                adjustProjectionMatrix(adjustedPrevProj, projRatioScale);
+                adjustProjectionMatrix(adjustedPrevProj, projRatioScale, useScissorDetection);
                 viewMatrix = rigidBody->lerp(p.curFrameWeight, *prevViewMatrix, curViewTransform, true);
                 prevViewTransform = rigidBody->lerp(p.prevFrameWeight, *prevViewMatrix, curViewTransform, true);
 

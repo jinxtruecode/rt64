@@ -36,7 +36,6 @@ namespace RT64 {
         virtual ~RenderTexture() { }
         virtual std::unique_ptr<RenderTextureView> createTextureView(const RenderTextureViewDesc &desc) = 0;
         virtual void setName(const std::string &name) = 0;
-        virtual void* get_native_image_view() const { return nullptr; }
     };
 
     struct RenderAccelerationStructure {
@@ -230,9 +229,6 @@ namespace RT64 {
 
         // Native device handle (Vulkan: VkDevice). Overlay/screenshot use.
         virtual void* get_native_device() const { return nullptr; }
-
-        // Native graphics queue handle (Vulkan: VkQueue). Overlay use.
-        virtual void* get_native_queue() const { return nullptr; }
     };
 
     struct RenderInterface {

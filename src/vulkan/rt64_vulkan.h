@@ -89,7 +89,6 @@ namespace RT64 {
         std::unique_ptr<RenderTextureView> createTextureView(const RenderTextureViewDesc &desc) override;
         void setName(const std::string &name) override;
         void fillSubresourceRange();
-        void* get_native_image_view() const override { return static_cast<void*>(imageView); }
     };
 
     struct VulkanTextureView : RenderTextureView {
@@ -400,14 +399,6 @@ namespace RT64 {
         void pipelineCacheStopAndSave();
         void savePipelineCache();
 #endif
-
-        void* get_native_device() const override { return static_cast<void*>(vk); }
-        void* get_native_queue() const override {
-            if (!queueFamilies.empty() && !queueFamilies[0].queues.empty()) {
-                return static_cast<void*>(queueFamilies[0].queues[0].vk);
-            }
-            return nullptr;
-        }
 
         VulkanDevice(VulkanInterface *renderInterface);
         ~VulkanDevice() override;

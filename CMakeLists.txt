@@ -55,27 +55,27 @@ function(preprocess INFILE OUTFILE OPTIONS)
     endif()
 endfunction()
 
-if (CMAKE_HOST_WIN32)
+if (WIN32)
     set (DXC "${PROJECT_SOURCE_DIR}/src/contrib/dxc/bin/x64/dxc.exe")
     add_compile_definitions(NOMINMAX)
 
     # Dependencies that must be next to the DLL.
     configure_file("${PROJECT_SOURCE_DIR}/src/contrib/dxc/bin/x64/dxcompiler.dll" "dxcompiler.dll" COPYONLY)
     configure_file("${PROJECT_SOURCE_DIR}/src/contrib/dxc/bin/x64/dxil.dll" "dxil.dll" COPYONLY)
-elseif (CMAKE_HOST_APPLE)
-    if (CMAKE_HOST_SYSTEM_PROCESSOR STREQUAL "x86_64")
+elseif (APPLE)
+    if (CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64")
         # find zlib and include in dyld path
         find_library(ZLIB_LIBRARY NAMES z)
         get_filename_component(ZLIB_PATH ${ZLIB_LIBRARY} DIRECTORY)
 
         set (DXC "DYLD_LIBRARY_PATH=${PROJECT_SOURCE_DIR}/src/contrib/dxc/lib/x64:${ZLIB_PATH}" "${PROJECT_SOURCE_DIR}/src/contrib/dxc/bin/x64/dxc-macos")
         set (SPIRVCROSS "DYLD_LIBRARY_PATH=${PROJECT_SOURCE_DIR}/src/contrib/spirv-cross/lib/x64:$ENV{DYLD_LIBRARY_PATH}" "${PROJECT_SOURCE_DIR}/src/contrib/spirv-cross/bin/x64/spirv-cross")
-    elseif (CMAKE_HOST_SYSTEM_PROCESSOR STREQUAL "arm64")
+    else()
         set (DXC "DYLD_LIBRARY_PATH=${PROJECT_SOURCE_DIR}/src/contrib/dxc/lib/arm64:${ZLIB_PATH}" "${PROJECT_SOURCE_DIR}/src/contrib/dxc/bin/arm64/dxc-macos")
         set (SPIRVCROSS "DYLD_LIBRARY_PATH=${PROJECT_SOURCE_DIR}/src/contrib/spirv-cross/lib/arm64:$ENV{DYLD_LIBRARY_PATH}" "${PROJECT_SOURCE_DIR}/src/contrib/spirv-cross/bin/arm64/spirv-cross")
     endif()
 else()
-    if (CMAKE_HOST_SYSTEM_PROCESSOR STREQUAL "x86_64")
+    if (CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64")
         set (DXC "LD_LIBRARY_PATH=${PROJECT_SOURCE_DIR}/src/contrib/dxc/lib/x64" "${PROJECT_SOURCE_DIR}/src/contrib/dxc/bin/x64/dxc-linux")
     else()
         set (DXC "LD_LIBRARY_PATH=${PROJECT_SOURCE_DIR}/src/contrib/dxc/lib/arm64" "${PROJECT_SOURCE_DIR}/src/contrib/dxc/bin/arm64/dxc-linux")
@@ -107,9 +107,6 @@ if (RT64_ORBIS_WINDOW_VULKAN)
     # A cross-built executable cannot be executed on the build host, and the
     # shader pipeline runs file_to_c mid-build. Build it with the host compiler.
     find_program(RT64_HOST_CXX NAMES c++ g++ clang++ REQUIRED)
-    if(CMAKE_HOST_WIN32 AND NOT CMAKE_HOST_EXECUTABLE_SUFFIX)
-        set(CMAKE_HOST_EXECUTABLE_SUFFIX ".exe")
-    endif()
     set(RT64_FILE_TO_C "${CMAKE_BINARY_DIR}/host-tools/file_to_c${CMAKE_HOST_EXECUTABLE_SUFFIX}")
     file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/host-tools")
     execute_process(
